@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kynde Days – Dashboard Resepsionis (Prototype)</title>
+<meta name="description" content="Prototype dashboard resepsionis Kynde Days: konfirmasi pesanan dari aplikasi dan WhatsApp AI, atur terapis, setujui perubahan jadwal, balas chat yang diteruskan AI, dan catat walk-in.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ec;--card:#fffdf9;--sand:#e9dfd0;--line:#e0d4c3;--ink:#2e241c;--mute:#6b5d4f;--acc:#9a4f1c;--ok:#3f6b4a;--bad:#a3312b;--wa:#3f6b4a}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--sand);color:var(--ink);font:14px/1.45 'DM Sans',Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 12px;min-height:34px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.1}
+.top{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--bg);border-bottom:1px solid var(--line);height:60px}
+.top h1{font-size:25px}.top small{display:block;color:var(--mute);font-size:12px}.top .sp{flex:1}
+.top a{color:var(--mute);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;align-items:baseline;gap:10px}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mute);font-size:12.5px}
+.kpi.hot b{color:var(--acc)}
+.grid{display:grid;grid-template-columns:330px 1fr 280px;gap:14px;padding:12px 20px 16px;height:calc(100vh - 60px - 62px)}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;padding-right:2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box h2{font-size:20px}.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.hd small{color:var(--mute);font-size:12px}
+.cnt{background:var(--acc);color:#fff;border-radius:10px;font-size:12px;padding:1px 8px;font-family:'DM Sans',sans-serif;vertical-align:middle;margin-left:4px}
+.q{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px;margin-top:8px;background:#fff}
+.q.mv{border-left-color:#c47b2c}
+.q .r1{display:flex;justify-content:space-between;gap:8px}.q .r1 b{font-size:14px}
+.q small{display:block;color:var(--mute);font-size:12.5px}
+.q .mvline{background:#fff3e6;border-radius:6px;padding:4px 8px;margin-top:6px;font-size:12.5px}
+.q .act{display:flex;gap:6px;margin-top:8px;align-items:center}
+.q .act select{flex:1;min-height:34px;border:1px solid var(--line);border-radius:9px;padding:4px 6px;background:var(--card)}
+.yes{background:var(--ok);color:#fff;border:0;font-weight:700}.no{color:var(--bad)}
+.src{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.src.wa{background:#e3efdf;color:var(--wa)}.src.app{background:#f3e6d8;color:var(--acc)}.src.walk{background:#ece8e2;color:var(--mute)}
+.empty{color:var(--mute);font-size:12.5px;padding:6px 0}
+.days{display:flex;gap:6px}.days button{min-height:30px;padding:3px 10px;font-size:12.5px}.days .on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tl{position:relative;margin-top:6px}
+.tl .hrs{display:grid;grid-template-columns:repeat(12,1fr);margin-left:64px;font-size:11px;color:var(--mute)}
+.tl .row{display:flex;align-items:stretch;height:52px;border-top:1px solid var(--sand)}
+.tl .nm{width:64px;flex:none;font-weight:700;font-size:13px;display:flex;flex-direction:column;justify-content:center}.tl .nm small{font-weight:400;color:var(--mute);font-size:11px}
+.tl .lane{position:relative;flex:1;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/12 - 1px),var(--sand) calc(100%/12 - 1px),var(--sand) calc(100%/12))}
+.blk{position:absolute;top:6px;bottom:6px;border-radius:7px;padding:3px 6px;font-size:11px;line-height:1.25;overflow:hidden;color:#fff;background:#6b5d4f;cursor:default;white-space:nowrap}
+.blk.ok{background:#5d4a3a}.blk.w{background:repeating-linear-gradient(135deg,#c47b2c 0 8px,#b56d22 8px 16px)}.blk.wa{box-shadow:inset 3px 0 0 #93c49e}
+.blk.new{animation:pulse 1.2s ease-out 2}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--sand);white-space:nowrap}th{color:var(--mute);font-weight:500}
+td.st{font-weight:700}.st-ok{color:var(--ok)}.st-w{color:var(--acc)}.st-x{color:var(--bad)}
+tr.new td{animation:bg 2.4s ease-out}
+.walk{display:grid;grid-template-columns:1.4fr 1fr .8fr .8fr auto;gap:6px;margin-top:6px}.walk input,.walk select{min-height:34px;border:1px solid var(--line);border-radius:9px;padding:4px 8px;background:#fff;width:100%}
+.ho{border:1px solid #f0c9a3;background:#fff3e6;border-radius:10px;padding:10px;margin-top:8px}
+.ho q{display:block;font-style:italic;margin:4px 0}.ho input{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px;margin-top:4px;background:#fff}.ho button{width:100%;margin-top:6px;background:var(--acc);color:#fff;border:0;font-weight:700}
+.ho.done{background:#eef3ea;border-color:#cfe0c8}
+.nt{font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--sand)}.nt small{color:var(--mute)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translateY(120%);transition:transform .35s;z-index:9;max-width:360px}
+.toast.on{transform:none}
+.flash{animation:fl 1.6s ease-out}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes bg{from{background:#f6e2cc}to{background:transparent}}
+@keyframes fl{0%{box-shadow:0 0 0 3px #e29a5b}100%{box-shadow:0 0 0 3px transparent}}
+@media(max-width:1100px){.grid{grid-template-columns:1fr;height:auto}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="top">
+  <div><h1>kynde days · Dashboard Resepsionis</h1><small>Kamis, 10 Desember 2026 · masuk sebagai Rina (resepsionis)</small></div>
+  <div class="sp"></div>
+  <a href="index.html" target="_blank">Aplikasi pelanggan ↗</a>
+  <a href="wa.html" target="_blank">WhatsApp AI ↗</a>
+  <a href="sistem.html">Lihat satu layar ↗</a>
+  <button id="reset">Reset data demo</button>
+</div>
+<div class="kpis">
+  <div class="kpi"><b id="kToday">0</b><span>pesanan hari ini</span></div>
+  <div class="kpi hot"><b id="kWait">0</b><span>menunggu konfirmasi</span></div>
+  <div class="kpi"><b id="kWa">0</b><span>pesanan dari WhatsApp AI minggu ini</span></div>
+  <div class="kpi hot"><b id="kHo">0</b><span>chat perlu dibalas</span></div>
+</div>
+<div class="grid">
+  <div class="col">
+    <div class="box" id="qBox"><div class="hd"><h2>Perlu tindakan<span class="cnt" id="qCnt">0</span></h2><small>Pesanan baru & ubah jadwal</small></div><div id="queue"></div></div>
+  </div>
+  <div class="col">
+    <div class="box"><div class="hd"><h2>Jadwal terapis</h2><div class="days" id="days"></div></div>
+      <div class="tl" id="tl"></div>
+      <div class="legend"><span><i style="background:#5d4a3a"></i>Terkonfirmasi</span><span><i style="background:#c47b2c"></i>Menunggu konfirmasi</span><span><i style="background:#5d4a3a;box-shadow:inset 3px 0 0 #93c49e"></i>Dari WhatsApp AI</span></div>
+    </div>
+    <div class="box"><div class="hd"><h2>Catat walk-in</h2><small>Pelanggan datang langsung, tanpa buku catatan</small></div>
+      <form class="walk" id="walk"><input id="wName" placeholder="Nama pelanggan" required><select id="wSv"><option value="m">Full body massage</option><option value="r">Refleksologi & pundak</option></select><select id="wDur"><option>60</option><option selected>90</option><option>120</option></select><select id="wTime"></select><button class="yes">Simpan</button></form>
+    </div>
+    <div class="box"><div class="hd"><h2 id="listTitle">Pesanan</h2><small>Semua sumber: aplikasi, WhatsApp AI, walk-in</small></div><div id="list"></div></div>
+  </div>
+  <div class="col">
+    <div class="box" id="hoBox"><div class="hd"><h2>Chat WhatsApp<span class="cnt" id="hoCnt">0</span></h2><small>Diteruskan AI</small></div><div id="hos"></div></div>
+    <div class="box"><div class="hd"><h2>Notifikasi otomatis</h2></div><div id="nts"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="kd-store.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const {hm,dname,SV,TH,ST}=KD;
+let day=0,known=null,knownHo=null,fresh=new Set(),freshHo=new Set();
+const srcTag=s=>`<span class="src ${s=='WhatsApp AI'?'wa':s=='Walk-in'?'walk':'app'}">${s}</span>`;
+const stCls=s=>s==ST.OK?'st-ok':s==ST.W?'st-w':'st-x';
+function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3800)}
+function flash(sel){const e=$(sel);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}
+function thOptions(b){return TH.filter(t=>t.sk.includes(b.sv)).map(t=>{const ok=t.n==b.th||KD.thFree(t.n,b.day,b.start,b.dur,b.code);return `<option value="${t.n}" ${t.n==b.th?'selected':''} ${ok?'':'disabled'}>Terapis ${t.n}${ok?'':' (bentrok)'}</option>`}).join('')}
+function drawQueue(){const q=KD.bookings.filter(b=>b.st==ST.W).sort((a,b)=>(b.n||0)-(a.n||0)||a.day-b.day||a.start-b.start);
+ $('#qCnt').textContent=q.length;
+ $('#queue').innerHTML=q.length?q.map(b=>`<div class="q ${b.prev?'mv':''} ${fresh.has(b.code)?'flash':''}" data-code="${b.code}">
+  <div class="r1"><b>${b.code} · ${esc(b.name)}</b>${srcTag(b.src)}</div>
+  <small>${SV[b.sv].n}, ${b.dur} menit · ${b.room}</small>
+  <small><b style="color:var(--ink)">${dname(b.day)}, ${hm(b.start)}–${hm(b.start+b.dur)}</b> · masuk ${b.created}</small>
+  ${b.prev?`<div class="mvline">Minta ubah jadwal: ${KD.dname(b.prev.day,'short')} ${hm(b.prev.start)} (${b.prev.th}) → <b>${KD.dname(b.day,'short')} ${hm(b.start)}</b></div>`:''}
+  ${b.note?`<small>Catatan: “${esc(b.note)}”</small>`:''}
+  <div class="act"><select data-as="${b.code}" aria-label="Terapis">${thOptions(b)}</select><button class="yes" data-ok="${b.code}">${b.prev?'Setujui':'Konfirmasi'}</button><button class="no" data-no="${b.code}">Tolak</button></div></div>`).join(''):'<div class="empty">Semua pesanan sudah dikonfirmasi. 🎉</div>'}
+function drawDays(){$('#days').innerHTML=KD.DAYS.map((d,i)=>`<button class="${i==day?'on':''}" data-day="${i}">${i==0?'Hari ini':KD.dname(i,'short')}</button>`).join('')}
+function drawTl(){const W=KD.CLOSE-KD.OPEN;
+ $('#tl').innerHTML=`<div class="hrs">${Array.from({length:12},(_,i)=>`<span>${String(10+i).padStart(2,'0')}</span>`).join('')}</div>`+TH.map(t=>`<div class="row"><div class="nm">${t.n}<small>${t.sk=='m'?'massage':'massage, refleksi'}</small></div><div class="lane">${
+  KD.bookings.filter(b=>KD.active(b)&&b.th==t.n&&b.day==day).map(b=>`<div class="blk ${b.st==ST.OK?'ok':'w'} ${b.src=='WhatsApp AI'?'wa':''} ${fresh.has(b.code)?'new':''}" style="left:${(b.start-KD.OPEN)/W*100}%;width:${b.dur/W*100}%" title="${b.code} · ${esc(b.name)} · ${b.st}"><b>${hm(b.start)}</b> ${esc(b.name.split(' ')[0])}<br>${b.sv=='m'?'Massage':'Refleksi'} ${b.dur}′</div>`).join('')}</div></div>`).join('')}
+function drawList(){const xs=KD.bookings.filter(b=>b.day==day).sort((a,b)=>a.start-b.start);$('#listTitle').textContent='Pesanan '+(day==0?'hari ini':dname(day));
+ $('#list').innerHTML=`<table><tr><th>Jam</th><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Terapis</th><th>Sumber</th><th>Status</th></tr>${xs.map(b=>`<tr class="${fresh.has(b.code)?'new':''}"><td>${hm(b.start)}</td><td>${b.code}</td><td>${esc(b.name)}</td><td>${b.sv=='m'?'Massage':'Refleksi'} ${b.dur}′</td><td>${b.th||'-'}</td><td>${srcTag(b.src)}</td><td class="st ${stCls(b.st)}">${b.prev&&b.st==ST.W?'Ubah jadwal':b.st}</td></tr>`).join('')}</table>`}
+function drawHo(){const hs=KD.handoffs;$('#hoCnt').textContent=hs.filter(h=>!h.reply).length;
+ $('#hos').innerHTML=hs.length?hs.map(h=>h.reply?`<div class="ho done"><b>${esc(h.name)}</b> <small style="color:var(--mute)">${h.t}</small><q>${esc(h.text)}</q><small style="color:var(--ok)">✓ Dibalas ${h.rt}: “${esc(h.reply)}”</small></div>`:`<div class="ho ${freshHo.has(h.id)?'flash':''}"><b>${esc(h.name)}</b> <small style="color:var(--mute)">${h.t} · WA ${esc(h.wa)}</small><q>${esc(h.text)}</q><small style="color:var(--mute)">AI tidak yakin, jadi diteruskan ke kamu.</small><input data-hi="${h.id}" value="Halo kak, saya Rina dari resepsionis. Barangnya aman di loker kami, bisa diambil kapan saja ya."><button data-hr="${h.id}">Kirim lewat WhatsApp</button></div>`).join(''):'<div class="empty">Tidak ada chat yang perlu dibalas. AI menangani sisanya.</div>'}
+function drawNotes(){$('#nts').innerHTML=KD.notes.length?KD.notes.slice(0,14).map(n=>`<div class="nt"><small>${n.t}</small> <b>${esc(n.to)}</b>: ${n.text}</div>`).join(''):'<div class="empty">Belum ada notifikasi.</div>'}
+function drawWalkTimes(){const sv=$('#wSv').value,dur=+$('#wDur').value,cur=$('#wTime').value;const opts=[];for(let s=KD.OPEN;s+dur<=KD.CLOSE;s+=30)if(KD.isFree(sv,day,s,dur))opts.push(s);
+ $('#wTime').innerHTML=opts.map(s=>`<option value="${s}" ${hm(s)==cur?'selected':''}>${hm(s)}</option>`).join('')||'<option value="">Penuh</option>'}
+function kpis(){const act=KD.bookings.filter(KD.active);$('#kToday').textContent=act.filter(b=>b.day==0).length;$('#kWait').textContent=KD.bookings.filter(b=>b.st==ST.W).length;$('#kWa').textContent=act.filter(b=>b.src=='WhatsApp AI').length;$('#kHo').textContent=KD.handoffs.filter(h=>!h.reply).length}
+function draw(){drawQueue();drawDays();drawTl();drawList();drawHo();drawNotes();drawWalkTimes();kpis()}
+function sync(origin){const codes=new Set(KD.bookings.map(b=>b.code+'|'+b.st+'|'+b.day+'|'+b.start)),hos=new Set(KD.handoffs.map(h=>h.id));
+ fresh=new Set();freshHo=new Set();
+ if(known){for(const b of KD.bookings){const k=b.code+'|'+b.st+'|'+b.day+'|'+b.start;if(!known.has(k)&&origin=='remote'){fresh.add(b.code);
+   if(b.st==ST.W){day=b.day;toast(b.prev?`↻ <b>${esc(b.name)}</b> minta ubah jadwal ${b.code} ke ${KD.dname(b.day,'short')} ${hm(b.start)}`:`🔔 Pesanan baru dari <b>${b.src}</b>: ${esc(b.name)}, ${KD.dname(b.day,'short')} ${hm(b.start)}`)}
+   else if(b.st==ST.X)toast(`✕ ${b.code} (${esc(b.name)}) dibatalkan pelanggan. Slot dibuka kembali.`)}}
+  for(const id of hos)if(!knownHo.has(id)){freshHo.add(id);toast('💬 Chat WhatsApp baru diteruskan AI ke resepsionis')}}
+ known=codes;knownHo=hos;draw()}
+KD.on(sync);
+document.addEventListener('click',e=>{const d=e.target.dataset||{};
+ if(d.ok){const b=KD.get(d.ok);KD.confirm(d.ok);toast(`✓ ${d.ok} dikonfirmasi. ${esc(b.name)} dan terapis ${b.th} sudah dikabari.`)}
+ else if(d.no){KD.reject(d.no);toast(`${d.no} ditolak. Pelanggan dikabari.`)}
+ else if(d.day!=null){day=+d.day;draw()}
+ else if(d.hr){KD.reply(d.hr,$(`[data-hi="${d.hr}"]`).value);toast('✓ Balasan terkirim ke WhatsApp pelanggan')}});
+document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.as)KD.assign(d.as,e.target.value);if(['wSv','wDur'].includes(e.target.id))drawWalkTimes()});
+$('#walk').onsubmit=e=>{e.preventDefault();const s=+$('#wTime').value;if(!$('#wName').value.trim()||!$('#wTime').value)return;
+ const b=KD.add({name:$('#wName').value.trim().replace(/\b\w/g,c=>c.toUpperCase()),sv:$('#wSv').value,dur:+$('#wDur').value,day,start:s,src:'Walk-in',st:ST.OK});fresh=new Set([b.code]);
+ toast(`✓ Walk-in ${b.code} dicatat: ${esc(b.name)}, ${hm(b.start)} dengan ${b.th}`);$('#wName').value='';draw()};
+$('#reset').onclick=()=>{KD.reset();known=null;sync()};
+sync();
+</script></body></html>

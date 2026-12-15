@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kynde Days – Satu sistem, tiga sisi (Prototype)</title>
+<meta name="description" content="Aplikasi pelanggan, WhatsApp AI, dan dashboard resepsionis Kynde Days dalam satu layar, memakai data pesanan yang sama secara real-time.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ec;--card:#fffdf9;--sand:#e9dfd0;--line:#e0d4c3;--ink:#2e241c;--mute:#6b5d4f;--acc:#9a4f1c;--ok:#3f6b4a}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#e4d8c6}
+body{font:16px/1.45 'DM Sans',Arial,sans-serif;color:var(--ink)}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 16px;min-height:42px}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.hdr{position:absolute;left:40px;top:22px;right:40px;display:flex;align-items:center;gap:16px}
+.hdr h1{font-size:40px}.hdr small{display:block;color:var(--mute);font-size:16px}.hdr .sp{flex:1}
+.play{background:var(--acc);color:#fff;border:0;font-weight:700}
+.lab{position:absolute;top:108px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.lab i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block}
+.phone{position:absolute;top:140px;width:320px;height:674px;border:8px solid #2e241c;border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 12px 30px rgba(46,36,28,.25)}
+.phone iframe{width:390px;height:844px;border:0;transform:scale(.78);transform-origin:0 0}
+.dash{position:absolute;top:140px;left:752px;width:1128px;height:636px;border:1px solid #cbbba5;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 12px 30px rgba(46,36,28,.18)}
+.dash iframe{width:1280px;height:720px;border:0;transform:scale(.88);transform-origin:0 0}
+.step{position:absolute;left:40px;top:836px;width:672px;height:204px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.step small{color:var(--mute);font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.step h2{font-size:32px;margin:6px 0 6px}.step p{color:var(--mute);font-size:17px}
+.flow{position:absolute;left:752px;top:796px;width:1128px;height:244px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px;overflow:hidden}
+.flow h2{font-size:24px;margin-bottom:6px}.flow .ev{font-size:15.5px;padding:5px 0;border-bottom:1px dashed var(--sand);animation:in .3s ease-out}.flow .ev small{color:var(--mute)}
+.cur{position:absolute;z-index:5;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(46,36,28,.25);border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.3);pointer-events:none;transition:left .55s ease-in-out,top .55s ease-in-out,transform .12s;left:960px;top:1000px;opacity:0}
+.cur.on{opacity:1}.cur.down{transform:scale(.7)}
+.hot{box-shadow:0 0 0 4px #e29a5b,0 12px 30px rgba(46,36,28,.25)!important;transition:box-shadow .3s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style></head>
+<body>
+<div class="stage" id="stage">
+  <div class="hdr"><div><h1>kynde days · satu sistem, tiga sisi</h1><small>Aplikasi pelanggan, WhatsApp AI, dan dashboard resepsionis memakai data pesanan yang sama, real-time</small></div><div class="sp"></div><button id="reset">Reset data demo</button><button class="play" id="play">▶ Putar alur lengkap</button></div>
+  <div class="lab" style="left:40px"><i></i>Pelanggan · Aplikasi</div>
+  <div class="lab" style="left:392px"><i style="background:#3f6b4a"></i>Pelanggan · WhatsApp + AI</div>
+  <div class="lab" style="left:752px"><i style="background:#2e241c"></i>Resepsionis · Dashboard</div>
+  <div class="phone" id="pApp" style="left:40px"><iframe id="fApp" src="index.html" title="Aplikasi pelanggan"></iframe></div>
+  <div class="phone" id="pWa" style="left:392px"><iframe id="fWa" src="wa.html?chat" title="WhatsApp AI"></iframe></div>
+  <div class="dash" id="pDash"><iframe id="fDash" src="resepsionis.html" title="Dashboard resepsionis"></iframe></div>
+  <div class="step" id="step"><small>Alur sistem</small><h2>Satu data, tiga sisi</h2><p>Coba pesan lewat aplikasi atau chat WhatsApp: pesanan langsung muncul di dashboard resepsionis. Atau tekan ▶ Putar alur lengkap.</p></div>
+  <div class="flow"><h2>Notifikasi otomatis antarsisi</h2><div id="flow"></div></div>
+  <div class="cur" id="cur"></div>
+</div>
+<script src="kd-store.js"></script>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage');let SC=1;
+function fit(){SC=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${SC})`;stage.style.left=(innerWidth-1920*SC)/2+'px';stage.style.top=(innerHeight-1080*SC)/2+'px'}
+addEventListener('resize',fit);fit();
+function flow(){$('#flow').innerHTML=KD.notes.slice(0,7).map(n=>`<div class="ev"><small>${n.t}</small> → <b>${n.to}</b>: ${n.text}</div>`).join('')||'<div class="ev"><small>Belum ada aktivitas.</small></div>'}
+KD.on(flow);flow();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const F={app:$('#fApp'),wa:$('#fWa'),dash:$('#fDash')},FS={app:.78,wa:.78,dash:.88},P={app:'#pApp',wa:'#pWa',dash:'#pDash'};
+const doc=k=>F[k].contentDocument,win=k=>F[k].contentWindow;
+function step(n,t,p){$('#step').innerHTML=`<small>Langkah ${n}</small><h2>${t}</h2><p>${p}</p>`}
+function focusOn(k){Object.values(P).forEach(s=>$(s).classList.remove('hot'));if(k)$(P[k]).classList.add('hot')}
+async function waitFor(k,sel,ms=8000){const t=Date.now();while(Date.now()-t<ms){const e=doc(k)?.querySelector(sel);if(e)return e;await wait(100)}throw new Error('tidak ketemu '+sel)}
+async function point(k,el){const fr=F[k].getBoundingClientRect(),st=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
+ const x=(fr.left-st.left)/SC+(r.left+r.width/2)*FS[k],y=(fr.top-st.top)/SC+(r.top+r.height/2)*FS[k];const c=$('#cur');c.classList.add('on');c.style.left=x+'px';c.style.top=y+'px';await wait(650)}
+async function click(k,sel,after=700){const el=await waitFor(k,sel);el.scrollIntoView({block:'nearest'});await wait(200);await point(k,el);$('#cur').classList.add('down');await wait(120);$('#cur').classList.remove('down');el.click();await wait(after)}
+async function type(k,sel,text){const el=await waitFor(k,sel);await point(k,el);el.focus();for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input',{bubbles:true}));await wait(55)}await wait(300)}
+async function chat(text){const w=win('wa');await point('wa',doc('wa').querySelector('#txt'));await w.typeIn(text);await w.send(text);await wait(900)}
+async function reload(){KD.reset();for(const k in F){F[k].src=F[k].src.split('#')[0];}await wait(1800)}
+async function play(){const b=$('#play');b.disabled=true;window.flowDone=false;await reload();focusOn('app');
+ step(1,'Booking lewat aplikasi','Budi memilih layanan, durasi, ruangan, lalu jam yang masih kosong. Jam yang sudah terisi otomatis dicoret.');
+ await click('app','[data-a="go"][data-v="s1"]',900);await click('app','[data-a="sv"][data-v="m"]');await click('app','[data-a="dur"][data-v="90"]');await click('app','[data-a="room"][data-v="1"]',800);
+ await click('app','[data-a="s2"]',900);await click('app','[data-a="day"][data-v="1"]');await click('app','[data-a="per"][data-v="Siang"]');await click('app','[data-a="time"][data-v="14:00"]',800);
+ await click('app','.bar [data-a="s3"]',900);await type('app','#name','Budi Pratama');await type('app','#wa','0812 3456 7890');await click('app','[data-a="send"]',1200);
+ step(2,'Masuk ke dashboard resepsionis','Pesanan Budi langsung muncul di antrean “Perlu tindakan” dan di jadwal terapis, tanpa WhatsApp dan buku catatan.');focusOn('dash');await wait(1600);
+ await click('app','[data-a="go"][data-v="detail"]',900);focusOn('dash');
+ step(3,'Resepsionis konfirmasi, aplikasi ikut berubah','Satu klik di dashboard. Status di HP Budi berubah jadi Terkonfirmasi dan terapis langsung dapat notifikasi.');
+ await click('dash','#queue [data-ok]',2200);focusOn('app');await wait(1500);
+ step(4,'Pelanggan lain chat lewat WhatsApp','Asisten AI membaca maksud pesan, mengambil tanggal dan jam, lalu mencarikan slot. Jam yang diminta penuh, jadi AI memberi rekomendasi.');focusOn('wa');
+ await chat('kak, mau booking full body massage 90 menit besok jam 3 sore bisa?');await chat('yang pertama aja kak');await chat('atas nama Sinta Maharani');await chat('ya');
+ step(5,'Pesanan WhatsApp juga masuk ke dashboard','Resepsionis mengonfirmasi, dan pelanggan otomatis dapat balasan di WhatsApp.');focusOn('dash');await wait(1400);
+ await click('dash','#queue [data-ok]',1800);focusOn('wa');await wait(1800);
+ step(6,'AI tidak yakin? Diteruskan ke manusia','Pertanyaan di luar booking diteruskan ke resepsionis, yang membalas dari dashboard langsung ke WhatsApp pelanggan.');
+ await chat('oh iya kak, barang saya ketinggalan di loker kemarin');focusOn('dash');await wait(1200);await click('dash','#hos [data-hr]',1800);focusOn('wa');await wait(1800);
+ step(7,'Ganti jadwal dari aplikasi','Budi memindah jadwalnya. Slot lama dibuka lagi, terapis dikabari, dan resepsionis tinggal menyetujui.');focusOn('app');
+ await click('app','[data-a="edit"]',900);await click('app','[data-a="day"][data-v="2"]');await click('app','[data-a="per"][data-v="Malam"]');await click('app','[data-a="time"][data-v="19:00"]',700);await click('app','[data-a="save"]',1200);
+ focusOn('dash');await wait(1400);await click('dash','#queue [data-ok]',2000);focusOn('app');await wait(1600);
+ step('✓','Semua sisi selalu sinkron','Aplikasi, WhatsApp AI, dan dashboard resepsionis membaca data yang sama. Tidak ada kabar yang hilang di tengah jalan.');focusOn(null);$('#cur').classList.remove('on');
+ b.disabled=false;window.flowDone=true}
+$('#play').onclick=()=>play().catch(e=>{console.error(e);$('#play').disabled=false;window.flowDone='error:'+e.message});
+$('#reset').onclick=()=>reload();
+if(new URLSearchParams(location.search).has('autoplay'))addEventListener('load',()=>setTimeout(()=>$('#play').click(),800));
+</script></body></html>

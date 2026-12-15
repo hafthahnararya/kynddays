@@ -26,7 +26,7 @@ h1,h2{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.1}
 .wh b{display:block;font-size:15px}.wh small{opacity:.85;font-size:12px}
 .msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
 .day{align-self:center;background:#fffdf9cc;color:var(--mute);font-size:12px;padding:3px 10px;border-radius:8px;margin:4px 0}
-.m{max-width:84%;padding:7px 10px 18px;border-radius:10px;position:relative;white-space:pre-line;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:in .22s ease-out}
+.m{max-width:84%;min-width:86px;padding:7px 10px 18px;border-radius:10px;position:relative;white-space:pre-line;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:in .22s ease-out}
 .m.u{align-self:flex-end;background:var(--wa-out);border-top-right-radius:2px}
 .m.b{align-self:flex-start;background:var(--wa-in);border-top-left-radius:2px}
 .m.r{align-self:flex-start;background:#fff3e6;border-top-left-radius:2px;border-left:3px solid var(--acc)}
@@ -100,16 +100,10 @@ body.chat .top,body.chat .panel{display:none}body.chat .wrap{grid-template-colum
     </div>
   </section>
 </div>
+<script src="kd-store.js"></script>
 <script>
-/* ---------- Data (sama dengan prototype booking) ---------- */
-const SV={m:{n:'Full body massage',d:'melemaskan otot dan melancarkan sirkulasi',p:{60:260,90:340,120:420}},r:{n:'Refleksologi & pundak',d:'titik saraf kaki dan peregangan pundak',p:{60:210,90:280,120:350}}};
-const DAYS=[0,1,2,3,4].map(i=>new Date(2026,11,10+i));
-const dname=i=>DAYS[i].toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short'});
-const OPEN=600,CLOSE=1320; // 10:00–22:00
-const TH=[ // terapis: keahlian, jadwal terisi per hari [mulai,menit], beban minggu ini
- {n:'Sari',sk:'mr',busy:{0:[[600,90],[780,120]],1:[[840,120],[1080,90]],2:[[660,60]],3:[],4:[[900,90]]},load:9},
- {n:'Dimas',sk:'m',busy:{0:[[720,90]],1:[[600,90],[930,90],[1140,60]],2:[[1020,90]],3:[[720,60]],4:[]},load:6},
- {n:'Ayu',sk:'mr',busy:{0:[[960,120]],1:[[780,150],[1170,90]],2:[[1140,120]],3:[[600,120]],4:[[660,60]]},load:7}];
+/* ---------- Data bersama (kd-store.js): pesanan, terapis, jadwal ---------- */
+const SV=KD.SV,DAYS=KD.DAYS,dname=i=>KD.dname(i),OPEN=KD.OPEN,CLOSE=KD.CLOSE,TH=KD.TH,WA_NO='081234567890';
 const HIST={Sari:2}; // pelanggan ini pernah 2x dengan Sari
 const hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const rp=n=>'Rp '+n+'.000';
@@ -149,14 +143,15 @@ function extract(s){const t=' '+s.toLowerCase().replace(/pegel/g,'pegal')+' ',e=
  const cmp=[['punggung','punggung'],['pinggang','pinggang'],['leher','leher'],['bahu','bahu'],['kaki','kaki'],['pegal','pegal'],['capek','capek'],['stres','stres'],['tidur','susah tidur'],['tegang','tegang'],['lembur','habis lembur']];e.keluhan=cmp.filter(c=>t.includes(c[0])).map(c=>c[1]);if(!e.keluhan.length)delete e.keluhan;
  return e}
 /* ---------- Jadwal & rekomendasi ---------- */
-const freeTh=(th,day,st,dur)=>st>=OPEN&&st+dur<=CLOSE&&!(th.busy[day]||[]).some(([b,d])=>st<b+d&&b<st+dur);
-function available(sv,day,st,dur){return TH.filter(th=>th.sk.includes(sv)&&freeTh(th,day,st,dur))}
-function recommend(sv,day,st,dur){const maxL=Math.max(...TH.map(t=>t.load)),c=[];
- for(let s=OPEN;s+dur<=CLOSE;s+=30)for(const th of TH)if(th.sk.includes(sv)&&freeTh(th,day,s,dur)){const near=Math.max(0,1-Math.abs(s-st)/240),load=1-th.load/maxL*.8,hist=Math.min(1,(HIST[th.n]||0)/2);c.push({day,st:s,th:th.n,near,load,hist,score:.5*near+.3*load+.2*hist})}
+const freeTh=(th,day,st,dur)=>KD.thFree(th.n,day,st,dur,S.code);
+function available(sv,day,st,dur){return KD.freeTherapists(sv,day,st,dur,S.code)}
+function recommend(sv,day,st,dur){const maxL=Math.max(1,...TH.map(t=>KD.load(t.n))),c=[];
+ for(let s=OPEN;s+dur<=CLOSE;s+=30)for(const th of TH)if(th.sk.includes(sv)&&freeTh(th,day,s,dur)){const near=Math.max(0,1-Math.abs(s-st)/240),load=1-KD.load(th.n)/maxL*.8,hist=Math.min(1,(HIST[th.n]||0)/2);c.push({day,st:s,th:th.n,near,load,hist,score:.5*near+.3*load+.2*hist})}
  c.sort((a,b)=>b.score-a.score);const out=[];for(const x of c){if(out.some(o=>o.st==x.st||(o.th==x.th&&Math.abs(o.st-x.st)<90)))continue;out.push(x);if(out.length==3)break}return out}
 /* ---------- State ---------- */
 let S,busyBot=false,timers=[];
-function init(){S={stage:null,sl:{},recs:[],bk:null,ai:0,ho:0,rt:[],n:0};HIST.Sari=2;}
+function init(){S={stage:null,sl:{},recs:[],code:null,lastSt:null,cust:'Pelanggan WhatsApp',seen:{},ai:0,ho:0,rt:[],n:0};HIST.Sari=2;
+ Object.defineProperty(S,'bk',{get(){const b=S.code&&KD.get(S.code);return b?{...b,st0:b.start}:null}})}
 init();
 const $=s=>document.querySelector(s),msgs=$('#msgs');
 const now=()=>{const d=new Date();return hm(d.getHours()*60+d.getMinutes())};
@@ -170,7 +165,7 @@ function logEv(text,probs,ents,action){const L=$('#log');if(L.querySelector('.em
  const ent=Object.entries(ents).filter(([k])=>!['yes','no'].includes(k)).map(([k,v])=>`<span>${{sv:'layanan',dur:'durasi',day:'tanggal',time:'jam',name:'nama',pick:'pilihan',keluhan:'keluhan'}[k]}: ${esc(k=='sv'?SV[v].n:k=='day'?dname(v):k=='time'?hm(v):k=='dur'?v+' menit':k=='pick'?'opsi '+(v+1):k=='keluhan'?v.join(', '):v)}</span>`).join('');
  const d=document.createElement('div');d.className='ev new';d.innerHTML=`<q>${esc(text)}</q><div class="bars">${probs.slice(0,3).map(([c,p],i)=>`<span class="${i?'':'top1'}">${LABEL[c]}</span><span class="bar ${i?'':'top1'}"><i style="width:0"></i></span><span class="${i?'':'top1'}">${Math.round(p*100)}%</span>`).join('')}</div>${ent?`<div class="ents">${ent}</div>`:''}<div class="act">Aksi: <b>${action}</b></div>`;
  L.prepend(d);requestAnimationFrame(()=>d.querySelectorAll('.bar i').forEach((b,i)=>b.style.width=Math.round(probs[i][1]*100)+'%'))}
-function note(html){const N=$('#nts');if(N.querySelector('.empty'))N.innerHTML='';const d=document.createElement('div');d.className='nt';d.innerHTML=`<small style="color:var(--mute)">${now()}</small> ${html}`;N.prepend(d)}
+
 function drawBk(){const B=$('#bks');if(!S.bk){B.innerHTML='<div class="empty">Belum ada pesanan.</div>';return}const k=S.bk;const cls=k.st=='Terkonfirmasi'?'ok':k.st=='Dibatalkan'?'x':'w';
  B.innerHTML=`<div class="bk"><div style="display:flex;justify-content:space-between"><b>${k.code} · ${esc(k.name)}</b><span class="st ${cls}">● ${k.st}</span></div><small style="color:var(--mute)">${SV[k.sv].n}, ${k.dur} menit · ${dname(k.day)}, ${hm(k.st0)}–${hm(k.st0+k.dur)} · Terapis ${k.th} · ${rp(SV[k.sv].p[k.dur])}<br>WA +62 812-3456-7890 · sumber: chat WhatsApp (AI)</small>${k.st=='Menunggu konfirmasi'?'<button id="conf">Konfirmasi pesanan</button>':''}</div>`}
 function drawRec(recs,req){const R=$('#rec');if(!recs.length){R.innerHTML='<div class="empty">Tidak ada slot tersisa di hari itu.</div>';return}
@@ -183,7 +178,7 @@ function nextStep(){const sl=S.sl;
  if(!sl.dur){S.stage='need_dur';chips(['60 menit','90 menit','120 menit']);const p=SV[sl.sv].p;return [`${SV[sl.sv].n} mau berapa lama kak?\n60 menit ${rp(p[60])} · 90 menit ${rp(p[90])} · 120 menit ${rp(p[120])}`,'tanya durasi']}
  if(sl.day==null||sl.req==null){S.stage='need_time';chips(['Besok jam 3 sore','Hari ini jam 7 malam','Lusa jam 11']);return ['Mau datang hari dan jam berapa kak? Kami buka setiap hari 10.00–22.00.','tanya jadwal']}
  if(!sl.th){const av=available(sl.sv,sl.day,sl.req,sl.dur);
-  if(av.length){const pick=av.find(t=>HIST[t.n])||av.sort((a,b)=>a.load-b.load)[0];sl.st=sl.req;sl.th=pick.n;return nextStep()}
+  if(av.length){const pick=av.find(t=>HIST[t.n])||av.sort((a,b)=>KD.load(a.n)-KD.load(b.n))[0];sl.st=sl.req;sl.th=pick.n;return nextStep()}
   S.recs=recommend(sl.sv,sl.day,sl.req,sl.dur);drawRec(S.recs,{day:sl.day,st:sl.req});S.stage='pickrec';
   if(!S.recs.length)return [`Maaf kak, ${dname(sl.day)} sudah penuh. Mau coba hari lain?`,'slot penuh, minta hari lain'];
   chips(S.recs.map((r,i)=>`Yang ${['pertama','kedua','ketiga'][i]}`));
@@ -192,9 +187,9 @@ function nextStep(){const sl=S.sl;
  S.stage='confirm';chips(['Ya, pesan','Ganti jam']);return [`Ini ringkasan pesanannya kak:\n${sum(sl)}\n\nSudah benar? Balas *ya* untuk booking.`,'kirim ringkasan, minta konfirmasi']}
 function respond(text){const t0=performance.now(),probs=NB(text),e=extract(text),sl=S.sl;let [intent,conf]=probs[0],reply,act,who='b';
  // konteks percakapan
- if(S.stage=='confirm'&&e.yes){const code='KD-'+(830000+Math.floor(Math.random()*9000));S.bk={code,...sl,st0:sl.st,st:'Menunggu konfirmasi'};drawBk();flash('#bkBox');note(`<b>Resepsionis</b>: pesanan baru ${code} dari WhatsApp menunggu konfirmasi.`);S.stage=null;S.sl={};chips(['Cara bayarnya gimana?','Lokasinya di mana?']);
+ if(S.stage=='confirm'&&e.yes){const nb=KD.add({name:sl.name,wa:WA_NO,sv:sl.sv,dur:sl.dur,day:sl.day,start:sl.st,th:sl.th,src:'WhatsApp AI'}),code=nb.code;S.code=code;S.lastSt=nb.st;S.cust=sl.name;drawBk();flash('#bkBox');S.stage=null;S.sl={};chips(['Cara bayarnya gimana?','Lokasinya di mana?']);
   reply=`Reservasi tercatat ✅\nKode booking: *${code}*\nResepsionis akan konfirmasi sebentar lagi, nanti kami kabari di chat ini ya kak.`;act='buat pesanan '+code;intent='pesan';conf=Math.max(conf,.9)}
- else if(S.stage=='cancel'&&(e.yes||e.no)){if(e.yes){S.bk.st='Dibatalkan';drawBk();note(`<b>Terapis ${S.bk.th}</b>: jadwal ${dname(S.bk.day)} ${hm(S.bk.st0)} dibatalkan, slot dibuka kembali.`);note(`<b>Resepsionis</b>: ${S.bk.code} dibatalkan oleh pelanggan.`);reply=`Pesanan ${S.bk.code} sudah dibatalkan kak. Terapis ${S.bk.th} sudah otomatis kami kabari. Semoga lain waktu bisa mampir ya 🙏`;act='batalkan pesanan + notifikasi terapis'}else{reply='Oke kak, pesanannya tetap aman ya 😊';act='pembatalan tidak jadi'}S.stage=null;intent='batal';conf=Math.max(conf,.9)}
+ else if(S.stage=='cancel'&&(e.yes||e.no)){if(e.yes){KD.cancel(S.code,'WhatsApp');S.lastSt='Dibatalkan';reply=`Pesanan ${S.bk.code} sudah dibatalkan kak. Terapis ${S.bk.th} sudah otomatis kami kabari. Semoga lain waktu bisa mampir ya 🙏`;act='batalkan pesanan + notifikasi terapis'}else{reply='Oke kak, pesanannya tetap aman ya 😊';act='pembatalan tidak jadi'}S.stage=null;intent='batal';conf=Math.max(conf,.9)}
  else if(S.stage=='pickrec'&&(e.pick!=null||e.time!=null)){const r=e.pick!=null?S.recs[e.pick]:S.recs.find(x=>x.st==e.time);if(r){sl.st=r.st;sl.th=r.th;if(S.resched){[reply,act]=applyResched();}else{[reply,act]=nextStep();act='pilih rekomendasi #'+(S.recs.indexOf(r)+1)+' → '+act}intent='pesan';conf=Math.max(conf,.85)}}
  else if(S.stage=='resched'&&(e.day!=null||e.time!=null)){[reply,act]=reschedTo(e.day??S.bk.day,e.time??S.bk.st0);intent='ubah_jadwal';conf=Math.max(conf,.85)}
  else if(S.stage=='confirm'&&(e.no||intent=='ubah_jadwal')){sl.req=null;sl.th=null;sl.st=null;[reply,act]=nextStep();intent='ubah_jadwal';conf=Math.max(conf,.8)}
@@ -224,29 +219,32 @@ function respond(text){const t0=performance.now(),probs=NB(text),e=extract(text)
  }
  if(who!='ho')S.ai++;
  const rest=probs.filter(p=>p[0]!=intent),rs=rest.reduce((a,p)=>a+p[1],0)||1;return {reply,act,probs:[[intent,conf],...rest.map(([c,p])=>[c,p/rs*(1-conf)])].slice(0,3),e,t0}}
-function reschedTo(day,st){const k=S.bk,av=available(k.sv,day,st,k.dur).filter(t=>!(t.n==k.th&&day==k.day));
+function reschedTo(day,st){const k=S.bk,av=available(k.sv,day,st,k.dur);
  if(av.length){const th=av.find(t=>t.n==k.th)||av[0];S.sl={sv:k.sv,dur:k.dur,day,st,th:th.n};return applyResched()}
  S.sl={sv:k.sv,dur:k.dur,day,req:st};S.resched=1;S.recs=recommend(k.sv,day,st,k.dur);drawRec(S.recs,{day,st});S.stage='pickrec';chips(S.recs.map((r,i)=>`Yang ${['pertama','kedua','ketiga'][i]}`));
  return [`Jam ${hm(st)} ${dname(day)} penuh kak. Slot terdekat:\n${S.recs.map((r,i)=>`${i+1}. ${hm(r.st)} dengan ${r.th}`).join('\n')}`,'jadwal baru penuh → rekomendasi']}
-function applyResched(){const k=S.bk,old=`${dname(k.day)} ${hm(k.st0)}`,oldTh=k.th;Object.assign(k,{day:S.sl.day,st0:S.sl.st,th:S.sl.th,st:'Menunggu konfirmasi'});S.resched=0;S.stage=null;S.sl={};drawBk();flash('#bkBox');
- note(`<b>Terapis ${oldTh}</b>: jadwal ${old} dipindah${oldTh!=k.th?' ke terapis '+k.th:''}. Slot lama dibuka kembali.`);if(oldTh!=k.th)note(`<b>Terapis ${k.th}</b>: tugas baru ${dname(k.day)} ${hm(k.st0)}.`);note(`<b>Resepsionis</b>: ${k.code} minta pindah jadwal, perlu konfirmasi ulang.`);chips(['Makasih kak']);
- return [`Siap kak, ${k.code} dipindah ke *${dname(k.day)}, ${hm(k.st0)}–${hm(k.st0+k.dur)}* dengan ${k.th} ✅\nTerapis dan resepsionis sudah otomatis kami kabari.`,'ubah jadwal + notifikasi terapis']}
-function handoff(text){const H=$('#hos');const d=document.createElement('div');d.className='ho';d.innerHTML=`<b>Perlu dibalas resepsionis</b><small style="display:block;color:var(--mute)">"${esc(text)}"</small><input placeholder="Balas sebagai resepsionis" value="Halo kak, saya Rina dari resepsionis. Boleh ceritakan detailnya? Kami bantu sekarang."><button>Kirim balasan</button>`;H.prepend(d);flash('#bkBox');
- d.querySelector('button').onclick=()=>{bubble('r',esc(d.querySelector('input').value),'Resepsionis (Rina)');d.remove()};note('<b>Resepsionis</b>: ada chat yang perlu dibalas manual.')}
+function applyResched(){KD.reschedule(S.code,S.sl.day,S.sl.st,'WhatsApp',S.sl.th);const k=S.bk;S.lastSt=k.st;S.resched=0;S.stage=null;S.sl={};drawBk();flash('#bkBox');chips(['Makasih kak']);
+ return [`Siap kak, ${k.code} dipindah ke *${dname(k.day)}, ${hm(k.st0)}–${hm(k.st0+k.dur)}* dengan ${k.th} ✅\nTerapis dan resepsionis sudah otomatis kami kabari, tinggal tunggu konfirmasi resepsionis ya.`,'ubah jadwal + notifikasi terapis']}
+function handoff(text){const h=KD.handoff(S.cust,WA_NO,text);S.seen[h.id]=0;flash('#bkBox')}
+function drawHo(){const H=$('#hos');H.innerHTML=KD.handoffs.filter(h=>h.id in S.seen&&!h.reply).map(h=>`<div class="ho"><b>Perlu dibalas resepsionis</b><small style="display:block;color:var(--mute)">"${esc(h.text)}" · juga muncul di dashboard resepsionis</small><input data-h="${h.id}" placeholder="Balas sebagai resepsionis" value="Halo kak, saya Rina dari resepsionis. Boleh ceritakan detailnya? Kami bantu sekarang."><button data-hb="${h.id}">Kirim balasan</button></div>`).join('')}
+function drawNotes(){const N=$('#nts');N.innerHTML=KD.notes.length?KD.notes.slice(0,12).map(n=>`<div class="nt"><small style="color:var(--mute)">${n.t}</small> <b>${esc(n.to)}</b>: ${n.text}</div>`).join(''):'<div class="empty">Belum ada notifikasi.</div>'}
+function sync(){drawBk();drawNotes();drawHo();const b=S.bk;
+ if(b){if(S.lastSt&&S.lastSt!=b.st){if(b.st=='Terkonfirmasi')bubble('b',esc(`Pesanan ${b.code} sudah dikonfirmasi resepsionis ✅\nSampai ketemu ${dname(b.day)} jam ${hm(b.start)} dengan ${b.th} ya kak.`).replace(/\n/g,'\n'),'Notifikasi otomatis');if(b.st=='Ditolak')bubble('b',esc(`Maaf kak, pesanan ${b.code} belum bisa kami terima. Resepsionis akan menghubungi kakak.`),'Notifikasi otomatis')}S.lastSt=b.st}
+ for(const h of KD.handoffs)if(h.id in S.seen&&h.reply&&!S.seen[h.id]){S.seen[h.id]=1;bubble('r',esc(h.reply),'Resepsionis (Rina)')}}
+KD.on(sync);
 async function send(text){if(!text.trim()||busyBot)return;busyBot=true;bubble('u',esc(text));$('#txt').value='';
  const r=respond(text);await wait(450);typing(true);await wait(Math.min(2200,700+r.reply.length*9));typing(false);
  bubble(r.act.includes('resepsionis')&&r.reply.startsWith('Baik')?'b':'b',esc(r.reply).replace(/\*(.+?)\*/g,'<b>$1</b>'),'Dibalas otomatis · AI');
  S.rt.push(performance.now()-r.t0);logEv(text,r.probs,r.e,r.act);stats();busyBot=false}
 $('#form').onsubmit=e=>{e.preventDefault();send($('#txt').value)};
 $('#chips').onclick=e=>{const c=e.target.closest('[data-c]');if(c&&!busyBot)send(c.dataset.c)};
-document.addEventListener('click',e=>{if(e.target.id=='conf'){S.bk.st='Terkonfirmasi';drawBk();note(`<b>Terapis ${S.bk.th}</b>: tugas ${dname(S.bk.day)} ${hm(S.bk.st0)} masuk ke jadwal harian.`);
- setTimeout(()=>bubble('b',esc(`Pesanan ${S.bk.code} sudah dikonfirmasi resepsionis ✅\nSampai ketemu ${dname(S.bk.day)} jam ${hm(S.bk.st0)} dengan ${S.bk.th} ya kak.`),'Notifikasi otomatis'),500)}});
-function reset(){timers.forEach(clearTimeout);timers=[];busyBot=false;init();msgs.innerHTML='<div class="day">Kamis, 10 Desember 2026</div>';$('#log').innerHTML='<div class="empty">Belum ada pesan. Ketik di chat atau tekan ▶ Putar demo.</div>';$('#rec').innerHTML='<div class="empty">Muncul saat jam yang diminta penuh.</div>';$('#nts').innerHTML='<div class="empty">Belum ada notifikasi.</div>';$('#hos').innerHTML='';drawBk();stats();chips(['Halo kak','Cocoknya treatment apa?','Daftar harga','Mau booking'])}
-$('#reset').onclick=reset;
+document.addEventListener('click',e=>{if(e.target.id=='conf')KD.confirm(S.code);const hb=e.target.dataset?.hb;if(hb)KD.reply(hb,$(`[data-h="${hb}"]`).value)});
+function reset(){timers.forEach(clearTimeout);timers=[];busyBot=false;init();msgs.innerHTML='<div class="day">Kamis, 10 Desember 2026</div>';$('#log').innerHTML='<div class="empty">Belum ada pesan. Ketik di chat atau tekan ▶ Putar demo.</div>';$('#rec').innerHTML='<div class="empty">Muncul saat jam yang diminta penuh.</div>';drawBk();drawNotes();drawHo();stats();chips(['Halo kak','Cocoknya treatment apa?','Daftar harga','Mau booking'])}
+$('#reset').onclick=()=>{KD.reset();reset()};
 /* ---------- Demo otomatis ---------- */
 const DEMO=['halo kak, mau tanya dong','punggung aku pegel banget abis lembur, cocoknya treatment apa ya?','boleh, berapa harganya yg 90 menit?','besok jam 3 sore masih ada slot?','yang pertama aja kak','atas nama Budi Pratama','ya','@confirm','kak maaf, bisa ganti ke lusa jam 7 malam?','bisa bayar pake qris?','oh iya kak, barang saya ketinggalan di loker kemarin','makasih kak'];
 async function typeIn(s){const i=$('#txt');i.focus();for(const ch of s){i.value+=ch;await wait(28+Math.random()*30)}await wait(250)}
-async function demo(){reset();$('#demo').disabled=true;await wait(700);
+async function demo(){if(!new URLSearchParams(location.search).has('keep'))KD.reset();reset();$('#demo').disabled=true;await wait(700);
  for(const s of DEMO){if(s=='@confirm'){await wait(900);const b=$('#conf');if(b){b.classList.add('hl');await wait(700);b.click()}await wait(2200);continue}
   await typeIn(s);await send(s);await wait(1500)}
  $('#demo').disabled=false;window.demoDone=true}
