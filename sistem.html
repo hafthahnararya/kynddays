@@ -12,7 +12,7 @@ h1,h2{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.1}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 16px;min-height:42px}
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
 .hdr{position:absolute;left:40px;top:22px;right:40px;display:flex;align-items:center;gap:16px}
-.hdr h1{font-size:40px}.hdr small{display:block;color:var(--mute);font-size:16px}.hdr .sp{flex:1}
+.hdr h1{font-size:40px}.hdr small{display:block;color:var(--mute);font-size:16px}.hdr .sp{flex:1}.hdr .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .play{background:var(--acc);color:#fff;border:0;font-weight:700}
 .lab{position:absolute;top:108px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
 .lab i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block}
@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 .step small{color:var(--mute);font-size:14px;letter-spacing:.04em;text-transform:uppercase}
 .step h2{font-size:32px;margin:6px 0 6px}.step p{color:var(--mute);font-size:17px}
 .flow{position:absolute;left:752px;top:796px;width:1128px;height:244px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px;overflow:hidden}
-.flow h2{font-size:24px;margin-bottom:6px}.flow .ev{font-size:15.5px;padding:5px 0;border-bottom:1px dashed var(--sand);animation:in .3s ease-out}.flow .ev small{color:var(--mute)}
+.flow h2{font-size:24px;margin-bottom:6px}.flow .ev{font-size:15.5px;padding:5px 0;border-bottom:1px dashed var(--sand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.flow .ev:first-of-type{animation:hi 1.6s ease-out}@keyframes hi{from{background:#f6e2cc}to{background:transparent}}.flow .ev small{color:var(--mute)}
 .cur{position:absolute;z-index:5;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(46,36,28,.25);border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.3);pointer-events:none;transition:left .55s ease-in-out,top .55s ease-in-out,transform .12s;left:960px;top:1000px;opacity:0}
 .cur.on{opacity:1}.cur.down{transform:scale(.7)}
 .hot{box-shadow:0 0 0 4px #e29a5b,0 12px 30px rgba(46,36,28,.25)!important;transition:box-shadow .3s}
@@ -32,7 +32,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 </style></head>
 <body>
 <div class="stage" id="stage">
-  <div class="hdr"><div><h1>kynde days · satu sistem, tiga sisi</h1><small>Aplikasi pelanggan, WhatsApp AI, dan dashboard resepsionis memakai data pesanan yang sama, real-time</small></div><div class="sp"></div><button onclick="open('terapis.html','_blank')">Hub terapis ↗</button><button id="reset">Reset data demo</button><button class="play" id="play">▶ Putar alur lengkap</button></div>
+  <div class="hdr"><div><h1>kynde days · satu sistem, tiga sisi</h1><small>Aplikasi pelanggan, WhatsApp AI, dan dashboard resepsionis memakai data pesanan yang sama, real-time</small></div><div class="sp"></div><button class="lnk" onclick="open('terapis.html','_blank')">Buka hub terapis ↗</button><button id="reset">Reset data demo</button><button class="play" id="play">▶ Putar alur lengkap</button></div>
   <div class="lab" style="left:40px"><i></i>Pelanggan · Aplikasi</div>
   <div class="lab" style="left:392px"><i style="background:#3f6b4a"></i>Pelanggan · WhatsApp + AI</div>
   <div class="lab" style="left:752px"><i style="background:#2e241c"></i>Resepsionis · Dashboard</div>
@@ -48,6 +48,9 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 const $=s=>document.querySelector(s),stage=$('#stage');let SC=1;
 function fit(){SC=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${SC})`;stage.style.left=(innerWidth-1920*SC)/2+'px';stage.style.top=(innerHeight-1080*SC)/2+'px'}
 addEventListener('resize',fit);fit();
+// sembunyikan scrollbar di dalam bingkai HP dan dashboard supaya tampilan presentasi bersih
+const noBars=f=>{try{const d=f.contentDocument;if(!d||!d.head||d.getElementById('nobars'))return;const st=d.createElement('style');st.id='nobars';st.textContent='*{scrollbar-width:none}*::-webkit-scrollbar{display:none}';d.head.appendChild(st)}catch(e){}};
+document.querySelectorAll('iframe').forEach(f=>{f.addEventListener('load',()=>noBars(f));noBars(f)});
 function flow(){$('#flow').innerHTML=KD.notes.slice(0,7).map(n=>`<div class="ev"><small>${n.t}</small> → <b>${n.to}</b>: ${n.text}</div>`).join('')||'<div class="ev"><small>Belum ada aktivitas.</small></div>'}
 KD.on(flow);flow();
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
