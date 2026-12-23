@@ -1,6 +1,6 @@
 /* kynde days – data bersama untuk semua halaman prototype.
    Disimpan di localStorage browser, jadi aplikasi pelanggan, asisten WhatsApp AI,
-   dan dashboard resepsionis membaca dan menulis pesanan yang sama, real-time antar tab. */
+   dashboard resepsionis, dan hub terapis membaca dan menulis pesanan yang sama, real-time antar tab. */
 const KD = (() => {
   const KEY = 'kd_store_v1';
   const SV = {
@@ -94,7 +94,7 @@ const KD = (() => {
     const b = get(code); if (!b) return;
     const prev = b.prev || { day: b.day, start: b.start, th: b.th };
     const nt = th || pickTh(b.sv, day, start, b.dur, b.code, null, b.th);
-    Object.assign(b, { day, start, th: nt, st: ST.W, prev, n: ++db.seq });
+    Object.assign(b, { day, start, th: nt, st: ST.W, prev, n: ++db.seq }); delete b.prog; delete b.pt;
     note('Terapis ' + prev.th, `Jadwal ${dname(prev.day, 'short')} ${hm(prev.start)} (${b.name}) akan dipindah. Menunggu konfirmasi resepsionis.`);
     note('Resepsionis', `${b.code} minta pindah ke ${dname(day, 'short')} ${hm(start)} lewat ${by}.`);
     save();
@@ -106,6 +106,12 @@ const KD = (() => {
     note('Terapis ' + th, `Tugas ${dname(b.day, 'short')} ${hm(b.start)} (${b.name}) dialihkan ke kamu.`);
     save();
   }
+  function progress(code, p) {
+    const b = get(code); if (!b || b.st != ST.OK) return;
+    b.prog = p; b.pt = clock();
+    note('Resepsionis', `Terapis ${b.th} ${p == 'mulai' ? 'mulai sesi' : 'selesai sesi'} ${b.code} (${b.name}) di ${b.room}.`);
+    save();
+  }
   function handoff(name, wa, text) { const h = { id: 'H' + Date.now(), name, wa, text, t: clock(), reply: null }; db.handoffs.unshift(h); note('Resepsionis', `Chat WhatsApp dari ${name} perlu dibalas manual.`); save(); return h; }
   function reply(id, text) { const h = db.handoffs.find(x => x.id == id); if (!h) return; h.reply = text; h.rt = clock(); note('Pelanggan', `Resepsionis membalas chat ${h.name}.`); save(); }
   function reset() { db = seed(); save(); }
@@ -114,6 +120,6 @@ const KD = (() => {
     SV, TH, DAYS, OPEN, CLOSE, ST, hm, rp, dname, phone, clock,
     get db() { return db; }, get bookings() { return db.bookings; }, get notes() { return db.notes; }, get handoffs() { return db.handoffs; },
     on, get, active, thFree, freeTherapists, isFree, pickTh, load: load7,
-    add, confirm, reject, cancel, reschedule, assign, handoff, reply, reset
+    add, confirm, reject, cancel, reschedule, assign, progress, handoff, reply, reset
   };
 })();

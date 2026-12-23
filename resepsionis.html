@@ -68,6 +68,7 @@ tr.new td{animation:bg 2.4s ease-out}
   <div class="sp"></div>
   <a href="index.html" target="_blank">Aplikasi pelanggan ↗</a>
   <a href="wa.html" target="_blank">WhatsApp AI ↗</a>
+  <a href="terapis.html" target="_blank">Hub terapis ↗</a>
   <a href="sistem.html">Lihat satu layar ↗</a>
   <button id="reset">Reset data demo</button>
 </div>
@@ -121,7 +122,7 @@ function drawTl(){const W=KD.CLOSE-KD.OPEN;
  $('#tl').innerHTML=`<div class="hrs">${Array.from({length:12},(_,i)=>`<span>${String(10+i).padStart(2,'0')}</span>`).join('')}</div>`+TH.map(t=>`<div class="row"><div class="nm">${t.n}<small>${t.sk=='m'?'massage':'massage, refleksi'}</small></div><div class="lane">${
   KD.bookings.filter(b=>KD.active(b)&&b.th==t.n&&b.day==day).map(b=>`<div class="blk ${b.st==ST.OK?'ok':'w'} ${b.src=='WhatsApp AI'?'wa':''} ${fresh.has(b.code)?'new':''}" style="left:${(b.start-KD.OPEN)/W*100}%;width:${b.dur/W*100}%" title="${b.code} · ${esc(b.name)} · ${b.st}"><b>${hm(b.start)}</b> ${esc(b.name.split(' ')[0])}<br>${b.sv=='m'?'Massage':'Refleksi'} ${b.dur}′</div>`).join('')}</div></div>`).join('')}
 function drawList(){const xs=KD.bookings.filter(b=>b.day==day).sort((a,b)=>a.start-b.start);$('#listTitle').textContent='Pesanan '+(day==0?'hari ini':dname(day));
- $('#list').innerHTML=`<table><tr><th>Jam</th><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Terapis</th><th>Sumber</th><th>Status</th></tr>${xs.map(b=>`<tr class="${fresh.has(b.code)?'new':''}"><td>${hm(b.start)}</td><td>${b.code}</td><td>${esc(b.name)}</td><td>${b.sv=='m'?'Massage':'Refleksi'} ${b.dur}′</td><td>${b.th||'-'}</td><td>${srcTag(b.src)}</td><td class="st ${stCls(b.st)}">${b.prev&&b.st==ST.W?'Ubah jadwal':b.st}</td></tr>`).join('')}</table>`}
+ $('#list').innerHTML=`<table><tr><th>Jam</th><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Terapis</th><th>Sumber</th><th>Status</th></tr>${xs.map(b=>`<tr class="${fresh.has(b.code)?'new':''}"><td>${hm(b.start)}</td><td>${b.code}</td><td>${esc(b.name)}</td><td>${b.sv=='m'?'Massage':'Refleksi'} ${b.dur}′</td><td>${b.th||'-'}</td><td>${srcTag(b.src)}</td><td class="st ${stCls(b.st)}">${b.prev&&b.st==ST.W?'Ubah jadwal':b.st==ST.OK&&b.prog=='mulai'?'Sedang berjalan':b.st==ST.OK&&b.prog=='selesai'?'Selesai':b.st}</td></tr>`).join('')}</table>`}
 function drawHo(){const hs=KD.handoffs;$('#hoCnt').textContent=hs.filter(h=>!h.reply).length;
  $('#hos').innerHTML=hs.length?hs.map(h=>h.reply?`<div class="ho done"><b>${esc(h.name)}</b> <small style="color:var(--mute)">${h.t}</small><q>${esc(h.text)}</q><small style="color:var(--ok)">✓ Dibalas ${h.rt}: “${esc(h.reply)}”</small></div>`:`<div class="ho ${freshHo.has(h.id)?'flash':''}"><b>${esc(h.name)}</b> <small style="color:var(--mute)">${h.t} · WA ${esc(h.wa)}</small><q>${esc(h.text)}</q><small style="color:var(--mute)">AI tidak yakin, jadi diteruskan ke kamu.</small><input data-hi="${h.id}" value="Halo kak, saya Rina dari resepsionis. Barangnya aman di loker kami, bisa diambil kapan saja ya."><button data-hr="${h.id}">Kirim lewat WhatsApp</button></div>`).join(''):'<div class="empty">Tidak ada chat yang perlu dibalas. AI menangani sisanya.</div>'}
 function drawNotes(){$('#nts').innerHTML=KD.notes.length?KD.notes.slice(0,14).map(n=>`<div class="nt"><small>${n.t}</small> <b>${esc(n.to)}</b>: ${n.text}</div>`).join(''):'<div class="empty">Belum ada notifikasi.</div>'}

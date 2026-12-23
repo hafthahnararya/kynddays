@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kynde Days – Hub Terapis (Prototype)</title>
+<meta name="description" content="Prototype hub terapis Kynde Days: satu tempat untuk melihat semua terapis, tugas mereka per hari, notifikasi tugas baru atau pindahan, dan menandai sesi mulai atau selesai.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ec;--card:#fffdf9;--sand:#e9dfd0;--line:#e0d4c3;--ink:#2e241c;--mute:#6b5d4f;--acc:#9a4f1c;--ok:#3f6b4a;--bad:#a3312b;--wa:#3f6b4a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--sand);color:var(--ink);font:14px/1.45 'DM Sans',Arial,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 12px;min-height:34px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.1}
+.top{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--bg);border-bottom:1px solid var(--line);min-height:60px;flex-wrap:wrap}
+.top h1{font-size:25px}.top small{display:block;color:var(--mute);font-size:12px}.top .sp{flex:1}
+.top a{color:var(--mute);font-size:13px}
+.bar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:12px 20px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.seg .lbl{color:var(--mute);font-size:12.5px;margin-right:2px}
+.seg button{min-height:32px;padding:4px 12px;font-size:13px}.seg .on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;align-items:baseline;gap:10px}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mute);font-size:12.5px}
+.kpi.run b{color:var(--ok)}.kpi.hot b{color:var(--acc)}
+.wrap{display:grid;grid-template-columns:1fr 320px;gap:14px;padding:12px 20px 20px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;align-items:start}
+.thc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 14px}
+.thh{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--sand)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px;flex:none}
+.thh h2{font-size:23px}.thh small{color:var(--mute);font-size:12px;display:block}
+.load{margin-left:auto;text-align:right;font-size:12px;color:var(--mute);white-space:nowrap}.load b{display:block;font-size:20px;color:var(--ink);line-height:1.1}
+.next{background:#f3e6d8;border-radius:8px;padding:6px 9px;font-size:12.5px;margin-top:10px}
+.next.run{background:#dcebd8}
+.job{border:1px solid var(--line);border-left:4px solid #5d4a3a;border-radius:10px;padding:10px;margin-top:8px;background:#fff}
+.job.w{border-left-color:#c47b2c;background:#fffaf3}
+.job.run{border-left-color:var(--ok);background:#f1f7ef}
+.job.done{opacity:.72}
+.job.x{opacity:.6;border-left-color:var(--bad)}.job.x .tm,.job.x .cu{text-decoration:line-through}
+.job .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tm{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.p-ok{background:#ece8e2;color:var(--ink)}.p-w{background:#fbe6cf;color:var(--acc)}.p-run{background:#dcebd8;color:var(--ok)}.p-done{background:#e5efe1;color:var(--ok)}.p-x{background:#f6dedb;color:var(--bad)}
+.cu{font-weight:700;margin-top:4px;font-size:14.5px}
+.job small{display:block;color:var(--mute);font-size:12.5px}
+.job .tag{background:#fff3e6;border-radius:6px;padding:4px 8px;margin-top:6px;font-size:12.5px}
+.job .act{display:flex;gap:6px;margin-top:8px}.job .act button{flex:1;min-height:38px}
+.go{background:var(--ok);color:#fff;border:0;font-weight:700}
+.fin{background:var(--ink);color:var(--bg);border:0;font-weight:700}
+.src{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.src.wa{background:#e3efdf;color:var(--wa)}.src.app{background:#f3e6d8;color:var(--acc)}.src.walk{background:#ece8e2;color:var(--mute)}
+.empty{color:var(--mute);font-size:12.5px;padding:10px 0 2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box+.box{margin-top:12px}
+.box h2{font-size:20px}.hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}.hd small{color:var(--mute);font-size:12px}
+.cnt{background:var(--acc);color:#fff;border-radius:10px;font-size:12px;padding:1px 8px;font-family:'DM Sans',sans-serif;vertical-align:middle;margin-left:4px}
+.nt{font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--sand)}.nt small{color:var(--mute)}.nt b.to{color:var(--acc)}
+.how{font-size:12.5px;color:var(--mute)}.how li{margin:4px 0 0 16px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translateY(140%);transition:transform .35s;z-index:9;max-width:380px}
+.toast.on{transform:none}
+.flash{animation:fl 1.8s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 3px #e29a5b}100%{box-shadow:0 0 0 3px transparent}}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="top">
+  <div><h1>kynde days · Hub Terapis</h1><small id="sub">Kamis, 10 Desember 2026</small></div>
+  <div class="sp"></div>
+  <a href="index.html" target="_blank">Aplikasi pelanggan ↗</a>
+  <a href="wa.html" target="_blank">WhatsApp AI ↗</a>
+  <a href="resepsionis.html" target="_blank">Dashboard resepsionis ↗</a>
+  <a href="sistem.html">Lihat satu layar ↗</a>
+  <button id="reset">Reset data demo</button>
+</div>
+<div class="bar">
+  <div class="seg" id="who"></div>
+  <div class="seg" id="days"></div>
+</div>
+<div class="kpis">
+  <div class="kpi"><b id="kJob">0</b><span>tugas terjadwal</span></div>
+  <div class="kpi run"><b id="kRun">0</b><span>sedang berjalan</span></div>
+  <div class="kpi"><b id="kDone">0</b><span>sesi selesai</span></div>
+  <div class="kpi hot"><b id="kWait">0</b><span>belum dikonfirmasi</span></div>
+</div>
+<div class="wrap">
+  <div class="cols" id="cols"></div>
+  <div>
+    <div class="box"><div class="hd"><h2>Notifikasi terapis<span class="cnt" id="nCnt">0</span></h2><small id="nFor">Semua terapis</small></div><div id="nts"></div></div>
+    <div class="box"><div class="hd"><h2>Cara kerjanya</h2></div>
+      <ul class="how">
+        <li>Resepsionis konfirmasi pesanan, tugasnya langsung muncul di kolom terapis.</li>
+        <li>Jadwal dipindah, dibatalkan, atau dialihkan: terapis dapat notifikasi di sini.</li>
+        <li>Terapis tekan <b>Mulai sesi</b> dan <b>Selesai</b>, resepsionis langsung tahu ruangan dan terapis mana yang sedang dipakai.</li>
+        <li>Tiap terapis bisa membuka tampilannya sendiri di HP: pilih namanya di atas.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="kd-store.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const {hm,dname,SV,TH,ST}=KD;
+const COL={Sari:'#9a4f1c',Dimas:'#3f6b4a',Ayu:'#7a5c8a'};
+const qp=new URLSearchParams(location.search);
+let day=0,who=TH.some(t=>t.n==qp.get('t'))?qp.get('t'):'all',known=null,seenNote=null,fresh=new Set();
+const srcTag=s=>`<span class="src ${s=='WhatsApp AI'?'wa':s=='Walk-in'?'walk':'app'}">${s}</span>`;
+const jam=m=>String(Math.round(m/6)/10).replace('.',',')+' jam';
+const forWho=n=>who=='all'?n.to.startsWith('Terapis '):n.to=='Terapis '+who;
+function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),4200)}
+function stat(b){
+  if(b.st==ST.X)return['x','Dibatalkan'];
+  if(b.st==ST.W)return['w',b.prev?'Menunggu persetujuan pindah':'Belum dikonfirmasi'];
+  if(b.prog=='selesai')return['done','Selesai'+(b.pt?' '+b.pt:'')];
+  if(b.prog=='mulai')return['run','Sedang berjalan'+(b.pt?' · sejak '+b.pt:'')];
+  return['ok','Terjadwal'];
+}
+const jobs=(th,d)=>KD.bookings.filter(b=>b.th==th&&b.day==d&&b.st!=ST.NO).sort((a,b)=>a.start-b.start);
+function card(b){
+  const [c,l]=stat(b);let act='';
+  if(day==0&&b.st==ST.OK&&!b.prog)act=`<button class="go" data-go="${b.code}">Mulai sesi</button>`;
+  else if(day==0&&b.prog=='mulai')act=`<button class="fin" data-fin="${b.code}">Selesai</button>`;
+  return `<div class="job ${c} ${fresh.has(b.code)?'flash':''}">
+    <div class="r1"><span class="tm">${hm(b.start)}–${hm(b.start+b.dur)}</span><span class="pill p-${c}">${l}</span></div>
+    <div class="cu">${esc(b.name)}</div>
+    <small>${SV[b.sv].n}, ${b.dur} menit · ${b.room}</small>
+    <small>${b.code} · ${srcTag(b.src)}</small>
+    ${b.prev?`<div class="tag">Minta pindah dari ${dname(b.prev.day,'short')} ${hm(b.prev.start)}${b.prev.th&&b.prev.th!=b.th?' (sebelumnya '+b.prev.th+')':''}</div>`:''}
+    ${b.note?`<div class="tag">Catatan pelanggan: “${esc(b.note)}”</div>`:''}
+    ${b.st==ST.W?'<small style="margin-top:6px">Belum pasti. Tunggu konfirmasi resepsionis.</small>':''}
+    ${act?`<div class="act">${act}</div>`:''}</div>`;
+}
+function col(t){
+  const xs=jobs(t.n,day),ok=xs.filter(b=>b.st==ST.OK),mins=ok.reduce((s,b)=>s+b.dur,0);
+  const nx=ok.find(b=>b.prog!='selesai');
+  const lead=!nx?'':day!=0?'Tugas pertama':nx.prog=='mulai'?'Sedang menangani':'Berikutnya';
+  return `<div class="thc"><div class="thh"><div class="av" style="background:${COL[t.n]||'#5d4a3a'}">${t.n[0]}</div>
+    <div><h2>${t.n}</h2><small>${t.sk=='m'?'Massage':'Massage & refleksi'} · ${t.g}</small></div>
+    <div class="load"><b>${ok.length}</b>tugas · ${jam(mins)}</div></div>
+    ${nx?`<div class="next ${nx.prog=='mulai'?'run':''}">${lead}: <b>${hm(nx.start)} · ${esc(nx.name)}</b> (${nx.room})</div>`:''}
+    ${xs.length?xs.map(card).join(''):'<div class="empty">Tidak ada tugas di hari ini. Slot kosong bisa diisi walk-in.</div>'}</div>`;
+}
+function draw(){
+  const list=who=='all'?TH:TH.filter(t=>t.n==who);
+  $('#sub').textContent='Kamis, 10 Desember 2026 · '+(who=='all'?'tampilan pusat: semua terapis dan tugasnya':'masuk sebagai '+who+' (terapis)');
+  $('#who').innerHTML='<span class="lbl">Terapis</span>'+[['all','Semua terapis'],...TH.map(t=>[t.n,t.n])].map(([v,l])=>`<button class="${v==who?'on':''}" data-who="${v}">${l}</button>`).join('');
+  $('#days').innerHTML='<span class="lbl">Hari</span>'+KD.DAYS.map((d,i)=>`<button class="${i==day?'on':''}" data-day="${i}">${i==0?'Hari ini':dname(i,'short')}</button>`).join('');
+  const cols=$('#cols');cols.style.setProperty('--n',list.length);cols.innerHTML=list.map(col).join('');
+  const xs=list.flatMap(t=>jobs(t.n,day));
+  $('#kJob').textContent=xs.filter(b=>b.st==ST.OK).length;
+  $('#kRun').textContent=xs.filter(b=>b.st==ST.OK&&b.prog=='mulai').length;
+  $('#kDone').textContent=xs.filter(b=>b.st==ST.OK&&b.prog=='selesai').length;
+  $('#kWait').textContent=xs.filter(b=>b.st==ST.W).length;
+  const ns=KD.notes.filter(forWho);
+  $('#nCnt').textContent=ns.length;$('#nFor').textContent=who=='all'?'Semua terapis':'Untuk '+who;
+  $('#nts').innerHTML=ns.length?ns.slice(0,16).map(n=>`<div class="nt"><small>${n.t}</small> <b class="to">${esc(n.to)}</b>: ${n.text}</div>`).join(''):'<div class="empty">Belum ada notifikasi. Coba konfirmasi pesanan di dashboard resepsionis.</div>';
+}
+const bkey=b=>[b.code,b.st,b.day,b.start,b.th,b.prog||''].join('|');
+const nkey=n=>n?n.t+'|'+n.to+'|'+n.text:'';
+function sync(origin){
+  const keys=new Set(KD.bookings.map(bkey));fresh=new Set();
+  if(known&&origin=='remote'){
+    for(const b of KD.bookings)if(!known.has(bkey(b)))fresh.add(b.code);
+    const mine=KD.bookings.find(b=>fresh.has(b.code)&&(who=='all'||b.th==who)&&b.st!=ST.NO);
+    if(mine&&mine.day!=day)day=mine.day;
+  }
+  const top=nkey(KD.notes[0]);
+  if(seenNote!==null&&origin=='remote'&&top!=seenNote){
+    const nw=[];for(const n of KD.notes){if(nkey(n)==seenNote)break;nw.push(n)}
+    const m=nw.filter(forWho);if(m.length)toast(`🔔 <b>${esc(m[0].to)}</b>: ${m[0].text}`);
+  }
+  seenNote=top;known=keys;draw();
+}
+KD.on(sync);
+document.addEventListener('click',e=>{const d=e.target.dataset||{};
+  if(d.go){const b=KD.get(d.go);KD.progress(d.go,'mulai');toast(`▶ Sesi ${esc(b.name)} dimulai di ${b.room}. Resepsionis sudah dikabari.`)}
+  else if(d.fin){const b=KD.get(d.fin);KD.progress(d.fin,'selesai');toast(`✓ Sesi ${esc(b.name)} selesai. ${b.room} kosong lagi.`)}
+  else if(d.day!=null){day=+d.day;draw()}
+  else if(d.who){who=d.who;const u=new URL(location.href);who=='all'?u.searchParams.delete('t'):u.searchParams.set('t',who);history.replaceState(null,'',u);draw()}
+});
+$('#reset').onclick=()=>{KD.reset();known=null;seenNote=null;sync()};
+sync();
+</script></body></html>
